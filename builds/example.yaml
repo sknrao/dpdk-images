@@ -5,6 +5,7 @@ compiler: gcc-14            # or just "gcc" for the distro default
 cpu_instruction_set: znver4
 
 enable_drivers:             # omit to build every driver whose dependencies are met
+  - net/null                # always required here: the smoke test uses it
   - net/virtio
   - net/af_*
   - crypto/ipsec_mb

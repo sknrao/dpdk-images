@@ -9,6 +9,7 @@ Exits 0 if every spec is valid, 1 otherwise. Requires PyYAML.
 import argparse
 import re
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import yaml
@@ -30,6 +31,8 @@ LIST_FIELDS = ("enable_drivers", "disable_drivers", "extra_tools")
 # Fixed here, not only in the matrix, so editing the matrix cannot allow "native".
 INSTRUCTION_SETS = ("generic", "znver3", "znver4", "znver5")
 
+SMOKE_TEST_DRIVER = "net/null"
+
 # Meson options that have a dedicated field or would override the instruction set.
 RESERVED_MESON_OPTIONS = {
     "cpu_instruction_set": "use the cpu_instruction_set field",
@@ -37,6 +40,9 @@ RESERVED_MESON_OPTIONS = {
     "platform": "it can override cpu_instruction_set",
     "enable_drivers": "use the enable_drivers field",
     "disable_drivers": "use the disable_drivers field",
+    "prefix": "the Dockerfile template sets it",
+    "libdir": "the Dockerfile template sets it",
+    "bindir": "the Dockerfile template relies on the default",
 }
 
 COMPILER_RE = re.compile(r"(gcc|clang)(?:-([1-9]\d*))?")
@@ -44,7 +50,7 @@ DRIVER_RE = re.compile(r"[a-z0-9_*]+(/[a-z0-9_*]+)+")
 MESON_KEY_RE = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]*")
 UNSAFE_VALUE_RE = re.compile(r"[\x00-\x1f\x7f\"'`$\\]")
 MACHINE_FLAG_RE = re.compile(r"\bnative\b|-m(?:arch|cpu|tune)\b", re.IGNORECASE)
-IMAGE_RE = re.compile(r"(?:[a-z0-9]+/)?[a-z0-9]+(?:(?:\.|__?|-+)[a-z0-9]+)*")
+IMAGE_RE = re.compile(r"[a-z0-9]+(?:(?:\.|__?|-+)[a-z0-9]+)*")
 TAG_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 
 
@@ -84,6 +90,7 @@ def load_matrix(path):
     matrix = load_yaml(path)
     for key, kind in (
         ("dpdk", dict),
+        ("ipsec_mb_sha256", dict),
         ("base_os", dict),
         ("cpu_instruction_set", dict),
         ("extra_tools", list),
@@ -112,6 +119,16 @@ def resolve_tag(spec, matrix):
     name, version = resolve_compiler(spec, matrix)
     base_os = spec["base_os"].replace(":", "")
     return f"{spec['dpdk_version']}-{base_os}-{name}{version}-{spec['cpu_instruction_set']}"
+
+
+def driver_enabled(spec, driver):
+    """Whether the spec's driver lists leave this driver enabled."""
+
+    def matches(patterns):
+        return any(fnmatchcase(driver, p) for p in patterns)
+
+    enabled = spec.get("enable_drivers")
+    return (not enabled or matches(enabled)) and not matches(spec.get("disable_drivers", []))
 
 
 def check_schema(spec):
@@ -158,7 +175,7 @@ def check_schema(spec):
     ):
         errors.append(
             f"image_name: '{spec['image_name']}' is not a Docker Hub repository name; use "
-            "'name' or 'namespace/name' in lowercase, without a registry or tag"
+            "a lowercase name without a namespace, registry or tag, e.g. dpdk"
         )
     if valid_string("tag") and not TAG_RE.fullmatch(spec["tag"]):
         errors.append(
@@ -187,6 +204,12 @@ def check_schema(spec):
         for item in enabled:
             if isinstance(item, str) and item in disabled:
                 errors.append(f"disable_drivers: '{item}' is also in enable_drivers")
+
+    if not errors and not driver_enabled(spec, SMOKE_TEST_DRIVER):
+        errors.append(
+            f"enable_drivers: '{SMOKE_TEST_DRIVER}' must be built, because "
+            "scripts/smoke-test.sh uses it; add it here or remove it from disable_drivers"
+        )
 
     if "extra_meson_options" in spec:
         errors += check_meson_options(spec["extra_meson_options"])

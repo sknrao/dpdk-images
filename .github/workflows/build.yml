@@ -1,0 +1,179 @@
+name: Build images
+
+on:
+  pull_request:
+    paths: ["builds/**"]
+  push:
+    branches: [main]
+    paths: ["builds/**"]
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: Path to a build spec, e.g. builds/example.yaml
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its previous run. Other runs each get their own
+# group: every push to main builds only the specs it changed, so none may be dropped.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # unlike the default shell, this sets pipefail
+
+jobs:
+  detect:
+    name: Detect specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      specs: ${{ steps.specs.outputs.specs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the diff needs the commit before the push
+          persist-credentials: false
+
+      - name: Find the specs to build
+        id: specs
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_SPEC: ${{ inputs.spec }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            workflow_dispatch)
+              if [[ ! "$INPUT_SPEC" =~ ^builds/[A-Za-z0-9._/-]+\.ya?ml$ || "$INPUT_SPEC" == *..* || ! -f "$INPUT_SPEC" ]]; then
+                echo "::error::The spec input must be the path of an existing YAML file in builds/"
+                exit 1
+              fi
+              specs=$INPUT_SPEC
+              ;;
+            pull_request)
+              # HEAD is the merge commit, so its first parent is the base branch.
+              specs=$(git diff --name-only --diff-filter=d HEAD^1 HEAD -- 'builds/*.yaml' 'builds/*.yml')
+              ;;
+            push)
+              if git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
+                specs=$(git diff --name-only --diff-filter=d "$BEFORE" HEAD -- 'builds/*.yaml' 'builds/*.yml')
+              else
+                echo "The previous commit is not available, so building every spec"
+                specs=$(git ls-files -- 'builds/*.yaml' 'builds/*.yml')
+              fi
+              ;;
+          esac
+          json=$(jq -Rnc '[inputs | select(. != "")]' <<< "$specs")
+          echo "Specs to build: $json"
+          echo "specs=$json" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # The build jobs each see one spec. Checking them together also catches two specs
+      # that would publish the same image and tag.
+      - name: Validate all specs together
+        run: |
+          pip install --quiet 'pyyaml>=6,<7'
+          git ls-files -z -- 'builds/*.yaml' 'builds/*.yml' | xargs -0 -r python scripts/validate.py
+
+  build:
+    name: ${{ matrix.spec }}
+    needs: detect
+    if: needs.detect.outputs.specs != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: ${{ fromJSON(needs.detect.outputs.specs) }}
+    env:
+      SPEC: ${{ matrix.spec }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Python packages
+        run: pip install --quiet 'pyyaml>=6,<7' 'jinja2>=3,<4'
+
+      - name: Validate the spec
+        id: spec
+        run: |
+          result=$(python scripts/validate.py "$SPEC")
+          echo "$result"
+          # The output is "OK <spec>: <image_name>:<tag>".
+          echo "image=${result##* }" >> "$GITHUB_OUTPUT"
+          name=${SPEC##*/}
+          echo "name=${name%.*}" >> "$GITHUB_OUTPUT"
+
+      - name: Render the Dockerfile
+        run: python scripts/render.py "$SPEC"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        env:
+          # This job writes its own summary.
+          DOCKER_BUILD_SUMMARY: "false"
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: build
+          file: build/${{ steps.spec.outputs.name }}.Dockerfile
+          tags: ${{ steps.spec.outputs.image }}
+          load: true
+          push: false
+          # Without a scope per spec, the matrix jobs would overwrite each other's cache.
+          cache-from: type=gha,scope=${{ matrix.spec }}
+          cache-to: type=gha,scope=${{ matrix.spec }},mode=max
+
+      - name: Smoke test
+        id: smoke
+        env:
+          IMAGE: ${{ steps.spec.outputs.image }}
+        run: docker run --rm -v "$PWD/scripts:/scripts:ro" "$IMAGE" sh /scripts/smoke-test.sh
+
+      - name: Log in to Docker Hub
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Push the image that was just tested instead of building again.
+      - name: Push to Docker Hub
+        id: push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ steps.spec.outputs.image }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker tag "$IMAGE" "$DOCKERHUB_USERNAME/$IMAGE"
+          docker push "$DOCKERHUB_USERNAME/$IMAGE"
+
+      - name: Write the job summary
+        if: always()
+        env:
+          IMAGE: ${{ steps.spec.outputs.image }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          PUSH: ${{ steps.push.outcome }}
+        run: |
+          size="not built"
+          if [[ -n "$IMAGE" ]] && bytes=$(docker image inspect --format '{{.Size}}' "$IMAGE" 2> /dev/null); then
+            size=$(numfmt --to=iec-i --suffix=B "$bytes")
+          fi
+          {
+            echo "| Spec | Tag | Image size | Smoke test | Push to Docker Hub |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "| \`$SPEC\` | \`${IMAGE:-invalid spec}\` | $size | ${SMOKE:-skipped} | ${PUSH:-skipped} |"
+          } >> "$GITHUB_STEP_SUMMARY"

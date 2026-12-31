@@ -5,7 +5,10 @@
 # Quote all versions: unquoted, YAML reads 25.10 as the number 25.1.
 
 # DPDK release series.
-#   releases:      tarballs on https://fast.dpdk.org/rel/
+#   releases:      tarballs on https://fast.dpdk.org/rel/, with their SHA-256. DPDK only
+#                  publishes MD5. Files listed on https://core.dpdk.org/download/ were
+#                  checked against it; the others (24.11 to 24.11.7 and 25.11 to
+#                  25.11.3) are not listed there, so their hashes are as downloaded.
 #   ipsec_mb:      intel-ipsec-mb releases (tag without the leading "v") supported
 #                  per that series' doc/guides/cryptodevs/aesni_mb.rst
 #   minimum:       minimum versions stated in the Getting Started Guide for Linux
@@ -18,7 +21,8 @@
 dpdk:
   # Source: https://doc.dpdk.org/guides-24.03/linux_gsg/sys_reqs.html
   "24.03":
-    releases: ["24.03"]
+    releases:
+      "24.03": 33ed973b3945af4f5923096ddca250b401dc80be3b5c6393b4e4fe43a1a6c2ad
     ipsec_mb: ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"]
     minimum:
       meson: "0.53.2"
@@ -30,7 +34,8 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-24.07/linux_gsg/sys_reqs.html
   "24.07":
-    releases: ["24.07"]
+    releases:
+      "24.07": 9944f7e5f268e7ac9b4193e2cd54ef6d98f6e1d7dddc967c77ae4f6616d6fbbd
     ipsec_mb: ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"]
     minimum:
       meson: "0.53.2"
@@ -42,7 +47,16 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-24.11/linux_gsg/sys_reqs.html
   "24.11":
-    releases: ["24.11", "24.11.1", "24.11.2", "24.11.3", "24.11.4", "24.11.5", "24.11.6", "24.11.7", "24.11.8"]
+    releases:
+      "24.11": 0b1abc1fda430192ac7eb2ac9f8d83f268a32cd1bb7995b1d6ee8009c67f8f8f
+      "24.11.1": bcae7d42c449fc456dfb279feabcbe0599a29bebb2fe2905761e187339d96b8e
+      "24.11.2": bde714a0a86acce6c0ff679804e07275423c5972b13891a1432b5631ab9dd6cf
+      "24.11.3": d5ae4cfaef05d6aa491af643d61b83d840e53ced96f9c9f60fda986313ed84b2
+      "24.11.4": 5c387f19f0df9d38d417f7bd0e7d10920d432a14f2414914854a9f2e781d3453
+      "24.11.5": b2bd951cc2b611a696312526f4942f4ecbd0a34f7acca5c51e88b436e5ec794c
+      "24.11.6": ee7929d68f973975bcf6208cc18ebbf4a7da3b009ae8c9bc42a25828ac4a5125
+      "24.11.7": fc7a9590bb7692dcd2a667cc054224ab3535121e08b1b79545b1da363f2c4071
+      "24.11.8": f3dbfac841b2db8e53a97d68a5e14ebc943327a955f0afb97f8c14f544fbc4aa
     ipsec_mb: ["1.4", "1.5"]
     minimum:
       meson: "0.57"
@@ -54,7 +68,8 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-25.03/linux_gsg/sys_reqs.html
   "25.03":
-    releases: ["25.03"]
+    releases:
+      "25.03": 6a40a731328286ebd79685b18ffa5992e6b770c13843d65fd0d1157cfccff63d
     ipsec_mb: ["1.4", "1.5"]
     minimum:
       meson: "0.57"
@@ -66,7 +81,8 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-25.07/linux_gsg/sys_reqs.html
   "25.07":
-    releases: ["25.07"]
+    releases:
+      "25.07": 6886cbedc350bb8cbef347d10367d6259e36435627fbb27d578adbdc0d3b410d
     ipsec_mb: ["1.4", "1.5"]
     minimum:
       # The guide says 0.57, but this release's meson.build enforces 0.57.2:
@@ -82,7 +98,12 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-25.11/linux_gsg/sys_reqs.html
   "25.11":
-    releases: ["25.11", "25.11.1", "25.11.2", "25.11.3", "25.11.4"]
+    releases:
+      "25.11": 52e90d2a531ef3ded0283bd91abc94980698f1f6471fa09658a0217cf6609526
+      "25.11.1": a64d2fd3f48f3846a4790d77b1da5390d63e0771fc040a71e2f6bf90207c793a
+      "25.11.2": 418bfe3212640ee95a1cb10af6ed360cad2387686fe2721f8a3a9cd02d5ef4f2
+      "25.11.3": 3719acc586b310c4f60ba230683bf4f1e12c6f2f5bee11f7c01b1bbd0ded7490
+      "25.11.4": 50272f214b2e7fd23dc9b6b4d5408b54798021b19611339298784faa5a189b43
     ipsec_mb: ["1.4", "1.5"]
     minimum:
       # The guide says 0.57, but this release's meson.build enforces 0.57.2:
@@ -98,7 +119,8 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-26.03/linux_gsg/sys_reqs.html
   "26.03":
-    releases: ["26.03"]
+    releases:
+      "26.03": 84989202bbe0fbaeeb62f8fdc63f691880ac0b66cd0dc64c167843c59db29d2c
     ipsec_mb: ["1.4", "1.5"]
     minimum:
       # The guide says 0.57, but this release's meson.build enforces 0.57.2:
@@ -114,7 +136,8 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-26.07/linux_gsg/sys_reqs.html
   "26.07":
-    releases: ["26.07"]
+    releases:
+      "26.07": 7141a8b5bad9d7d965483ac0d75317ac0c21dcee1d13d373693c655f9e3fabe6
     ipsec_mb: ["1.4", "1.5"]
     minimum:
       # The guide says 0.57, but this release's meson.build enforces 0.57.2:
@@ -130,7 +153,8 @@ dpdk:
     optional_deps: [libarchive, libelf]
   # Source: https://doc.dpdk.org/guides-26.11/linux_gsg/sys_reqs.html
   "26.11":
-    releases: ["26.11"]
+    releases:
+      "26.11": 392b7be5d830ecd6842ce12f5dbd530f8211c20efebc65e7992dfe15ee32ed33
     ipsec_mb: ["1.4", "1.5", "2.0", "3.0.0"]
     minimum:
       meson: "0.61"
@@ -143,12 +167,26 @@ dpdk:
     required_deps: [toolchain, pkgconf, python3, meson, ninja, pyelftools, libnuma]
     optional_deps: [libarchive, libelf]
 
+# SHA-256 of https://github.com/intel/intel-ipsec-mb/archive/refs/tags/v<version>.tar.gz
+# as downloaded; upstream publishes no checksums.
+ipsec_mb_sha256:
+  "1.0": 03501aea472d3c8fdf8f1f207816eefeaf5e4ebbdc71d88dcb26b2519841bb74
+  "1.1": 0eed29151f57c98ed30fb899fab81438264bc5578bd7cc11d23ccc619af9beac
+  "1.2": f680b28369d02dc0978eb9b4bee6da9a132d66c666298e087a2b3e247548d99e
+  "1.3": 2337ead1c80897e487abd5fac263aaba9ab9cacb48ad5c23b87fd61a180d9e55
+  "1.4": b441b3ecf0a9fe69ff675f2eb9fe4d1304814558a8f15f5617638ddc99e05873
+  "1.5": 8d3f0a561b539303d81fda82584663daea65af85e07c40b393a4e8cfe839e057
+  "2.0": 0c60e56f63b14212c7b388668acc219cbc6b79e5e79732aff7542fefbb498413
+  "3.0.0": a1b23b54b35e35d386d53dfef402a7e1aa029f8586fad2eb7824048fd7307993
+
 # Per distro:
 #   gcc, clang:      major versions installable from the distro's own
 #                    repositories. `default` is used when a spec gives no version.
 #   package_manager: command that installs `packages`
 #   extra_repos:     repositories to enable first (disabled by default)
-#   packages:        dependency names used under `dpdk`, mapped to package names
+#   packages:        dependency names used under `dpdk`, mapped to package names, plus
+#                    xz (unpacks the tarball) and nasm, cmake, perl (build ipsec-mb)
+#   tools:           extra_tools names mapped to package names
 base_os:
   # Source: https://people.canonical.com/~ubuntu-archive/madison.cgi?package=build-essential+pkg-config+python3+meson+ninja-build+python3-pyelftools+libnuma-dev+libarchive-dev+libelf-dev&s=jammy&text=on
   "ubuntu:22.04":
@@ -165,6 +203,11 @@ base_os:
       libnuma: [libnuma-dev]
       libarchive: [libarchive-dev]
       libelf: [libelf-dev]
+      xz: [xz-utils]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [linux-tools-generic], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute2], pciutils: [pciutils]}
   # Source: https://people.canonical.com/~ubuntu-archive/madison.cgi?package=build-essential+pkg-config+python3+meson+ninja-build+python3-pyelftools+libnuma-dev+libarchive-dev+libelf-dev&s=noble&text=on
   "ubuntu:24.04":
     gcc: {default: 13, versions: [9, 10, 11, 12, 13, 14]}
@@ -180,6 +223,11 @@ base_os:
       libnuma: [libnuma-dev]
       libarchive: [libarchive-dev]
       libelf: [libelf-dev]
+      xz: [xz-utils]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [linux-tools-generic], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute2], pciutils: [pciutils]}
   # Source: https://people.canonical.com/~ubuntu-archive/madison.cgi?package=build-essential+pkg-config+python3+meson+ninja-build+python3-pyelftools+libnuma-dev+libarchive-dev+libelf-dev&s=resolute&text=on
   "ubuntu:26.04":
     gcc: {default: 15, versions: [11, 12, 13, 14, 15]}
@@ -195,6 +243,11 @@ base_os:
       libnuma: [libnuma-dev]
       libarchive: [libarchive-dev]
       libelf: [libelf-dev]
+      xz: [xz-utils]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [linux-perf], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute2], pciutils: [pciutils]}
   # Source: https://api.ftp-master.debian.org/madison?package=build-essential+pkg-config+python3+meson+ninja-build+python3-pyelftools+libnuma-dev+libarchive-dev+libelf-dev&s=bookworm&text=on
   "debian:12":
     gcc: {default: 12, versions: [11, 12]}
@@ -210,6 +263,11 @@ base_os:
       libnuma: [libnuma-dev]
       libarchive: [libarchive-dev]
       libelf: [libelf-dev]
+      xz: [xz-utils]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [linux-perf], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute2], pciutils: [pciutils]}
   # Source: https://api.ftp-master.debian.org/madison?package=build-essential+pkg-config+python3+meson+ninja-build+python3-pyelftools+libnuma-dev+libarchive-dev+libelf-dev&s=trixie&text=on
   "debian:13":
     gcc: {default: 14, versions: [12, 13, 14]}
@@ -225,6 +283,11 @@ base_os:
       libnuma: [libnuma-dev]
       libarchive: [libarchive-dev]
       libelf: [libelf-dev]
+      xz: [xz-utils]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [linux-perf], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute2], pciutils: [pciutils]}
   # Rocky: non-default gcc versions come from gcc-toolset-N. AppStream carries
   # a single clang, whose major version changes with minor OS releases.
   # The DPDK guide installs the "Development Tools" group; gcc and make are the
@@ -246,6 +309,11 @@ base_os:
       libnuma: [numactl-devel]
       libarchive: [libarchive-devel]
       libelf: [elfutils-libelf-devel]
+      xz: [tar, xz]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [perf], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute], pciutils: [pciutils]}
   # CRB provides meson, ninja-build and python3-pyelftools.
   # Source: https://dl.rockylinux.org/pub/rocky/10/{BaseOS,AppStream,CRB}/x86_64/os/Packages/
   "rockylinux:10":
@@ -263,6 +331,11 @@ base_os:
       libnuma: [numactl-devel]
       libarchive: [libarchive-devel]
       libelf: [elfutils-libelf-devel]
+      xz: [tar, xz]
+      nasm: [nasm]
+      cmake: [cmake]
+      perl: [perl]
+    tools: {perf: [perf], gdb: [gdb], strace: [strace], tcpdump: [tcpdump], iproute2: [iproute], pciutils: [pciutils]}
 
 # Minimum compiler major version per instruction set.
 # znver4 was backported to gcc 12.3, but Debian 12 ships 12.2, so require 13.
