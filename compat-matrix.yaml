@@ -1,0 +1,57 @@
+# Supported version combinations, enforced by scripts/validate.py.
+#
+# Entries reflect what upstream publishes (distro packages, DPDK docs, compiler
+# release notes). Being listed does not mean the combination has been built.
+# Quote all versions: unquoted, YAML reads 25.10 as the number 25.1.
+
+# DPDK LTS series. `releases` are tarballs on https://fast.dpdk.org/rel/.
+# `ipsec_mb` are intel-ipsec-mb releases (tag without the leading "v") within
+# the range given in that series' doc/guides/cryptodevs/aesni_mb.rst.
+dpdk:
+  "24.11":
+    releases: ["24.11", "24.11.1", "24.11.2", "24.11.3", "24.11.4", "24.11.5", "24.11.6", "24.11.7", "24.11.8"]
+    ipsec_mb: ["1.4", "1.5"]
+  "25.11":
+    releases: ["25.11", "25.11.1", "25.11.2", "25.11.3", "25.11.4"]
+    ipsec_mb: ["1.4", "1.5"]
+  "26.11":
+    releases: ["26.11"]
+    ipsec_mb: ["1.4", "1.5", "2.0", "3.0.0"]
+
+# Compiler major versions installable from each distro's own repositories.
+# `default` is used when a spec gives no compiler version.
+base_os:
+  "ubuntu:22.04":
+    gcc: {default: 11, versions: [9, 10, 11, 12]}
+    clang: {default: 14, versions: [11, 12, 13, 14, 15]}
+  "ubuntu:24.04":
+    gcc: {default: 13, versions: [9, 10, 11, 12, 13, 14]}
+    clang: {default: 18, versions: [14, 15, 16, 17, 18, 19, 20]}
+  "ubuntu:26.04":
+    gcc: {default: 15, versions: [11, 12, 13, 14, 15]}
+    clang: {default: 21, versions: [17, 18, 19, 20, 21, 22]}
+  "debian:12":
+    gcc: {default: 12, versions: [11, 12]}
+    clang: {default: 14, versions: [13, 14, 15, 16, 19]}
+  "debian:13":
+    gcc: {default: 14, versions: [12, 13, 14]}
+    clang: {default: 19, versions: [17, 18, 19, 22]}
+  # Rocky: non-default gcc versions come from gcc-toolset-N. AppStream carries
+  # a single clang, whose major version changes with minor OS releases.
+  "rockylinux:9":
+    gcc: {default: 11, versions: [11, 12, 13, 14, 15, 16]}
+    clang: {default: 22, versions: [22]}
+  "rockylinux:10":
+    gcc: {default: 14, versions: [14, 15, 16]}
+    clang: {default: 22, versions: [22]}
+
+# Minimum compiler major version per instruction set.
+# znver4 was backported to gcc 12.3, but Debian 12 ships 12.2, so require 13.
+cpu_instruction_set:
+  generic: {gcc: 8, clang: 7}
+  znver3: {gcc: 11, clang: 12}
+  znver4: {gcc: 13, clang: 16}
+  znver5: {gcc: 14, clang: 19}
+
+# Logical tool names; package names differ per distro (e.g. iproute2/iproute).
+extra_tools: [perf, gdb, strace, tcpdump, iproute2, pciutils]

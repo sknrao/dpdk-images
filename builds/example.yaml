@@ -1,0 +1,27 @@
+# Example build spec using every field. See README.md for the schema.
+base_os: ubuntu:24.04
+dpdk_version: "26.11"       # quote versions, or YAML reads them as numbers
+compiler: gcc-14            # or just "gcc" for the distro default
+cpu_instruction_set: znver4
+
+enable_drivers:             # omit to build every driver whose dependencies are met
+  - net/virtio
+  - net/af_*
+  - crypto/ipsec_mb
+disable_drivers:
+  - net/af_xdp              # excluded from the net/af_* pattern above
+
+extra_meson_options:
+  buildtype: release
+  max_lcores: 256
+
+ipsec_mb_version: "3.0.0"
+
+extra_tools:
+  - gdb
+  - tcpdump
+  - iproute2
+  - pciutils
+
+image_name: dpdk
+tag: 26.11-example          # omit to derive 26.11-ubuntu24.04-gcc14-znver4
