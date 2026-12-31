@@ -1,0 +1,6 @@
+base_os: ubuntu:24.04
+dpdk_version: "26.11"
+compiler: gcc
+cpu_instruction_set: znver4
+extra_tools: [perf, gdb]
+image_name: dpdk
