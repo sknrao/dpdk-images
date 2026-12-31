@@ -176,4 +176,4 @@ jobs:
             echo "| Spec | Tag | Image size | Smoke test | Push to Docker Hub |"
             echo "| --- | --- | --- | --- | --- |"
             echo "| \`$SPEC\` | \`${IMAGE:-invalid spec}\` | $size | ${SMOKE:-skipped} | ${PUSH:-skipped} |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY" # also in the log, which gh can read
